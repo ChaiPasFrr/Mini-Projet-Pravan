@@ -71,7 +71,7 @@ Une courte vidéo expliquant :
 
 ## ⏰ Date limite de remise
 
-📅 **31 janvier 2027**  
+📅 **31 décembre 2027**  
 🕛 **à minuit (23h59)**
 
 ---
