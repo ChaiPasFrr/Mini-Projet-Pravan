@@ -1,0 +1,85 @@
+\chapter{Architecture générale}
+
+\section{La pile technique}
+
+Le serveur est écrit en Python avec \textbf{Flask}, qui expose l'ensemble des services web
+REST consommés par l'interface. L'accès aux données passe par \textbf{PyMySQL}, choisi
+plutôt que l'extension \texttt{flask-mysql} du cours~: les scripts de collecte et de
+traitement s'exécutent hors contexte Flask (en ligne de commande), alors que
+\texttt{flask-mysql} exige une application Flask déjà initialisée. Un module unique
+(\texttt{noyau/db.py}) centralise la connexion et sert indifféremment la collecte, le
+traitement et l'API. Les calculs statistiques des trois hypothèses reposent sur
+\textbf{NumPy} (régression par moindres carrés, tri, statistiques descriptives).
+
+Le client ne dépend d'aucun \emph{framework} JavaScript~: les pages sont du HTML et du
+JavaScript natif, les requêtes asynchrones passent par \texttt{fetch} (la forme moderne
+d'AJAX), les graphiques par \textbf{Chart.js} et les cartes par \textbf{Leaflet}. Ces deux
+bibliothèques sont servies depuis le répertoire \texttt{static/vendor/} plutôt que depuis un
+réseau de diffusion de contenu~: si la connexion réseau de la salle de soutenance venait à
+manquer, un tableau de bord dépendant d'un service externe n'afficherait plus rien.
+
+\section{La chaîne de traitement}
+
+L'application s'organise en quatre couches aux responsabilités disjointes, illustrées à la
+figure~\ref{fig:pipeline}. La structure du dépôt rend cette chaîne visible avant même la
+lecture du code~: le répertoire \texttt{collecte/} acquiert les données, \texttt{traitement/}
+les nettoie, les agrège et calcule les trois hypothèses, \texttt{app.py} les expose par des
+routes REST, et \texttt{templates/}/\texttt{static/} composent l'application monopage qui les
+restitue.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.3cm,
+    boite/.style={rectangle, draw, rounded corners, minimum width=5.6cm, minimum height=0.9cm,
+                  align=center, font=\small},
+    fleche/.style={-{Latex[length=2.5mm]}, thick}]
+
+\node[boite] (collecte) {Collecte\\[1pt]\footnotesize API OpenSky, open data OurAirports,\\ \textit{scraping} Wikipedia, API Banque mondiale};
+\node[boite, below=of collecte] (nettoyage) {Nettoyage et agrégats\\[1pt]\footnotesize validation des vols, précalcul des statistiques};
+\node[boite, below=of nettoyage] (hypotheses) {Analyse des trois hypothèses\\[1pt]\footnotesize concentration, rythme, modèle gravitaire};
+\node[boite, below=of hypotheses] (api) {Services web REST\\[1pt]\footnotesize lecture des résultats, CRUD des annotations};
+\node[boite, below=of api] (interface) {Interface web\\[1pt]\footnotesize application monopage, graphiques, cartes};
+
+\draw[fleche] (collecte) -- (nettoyage);
+\draw[fleche] (nettoyage) -- (hypotheses);
+\draw[fleche] (hypotheses) -- (api);
+\draw[fleche] (api) -- (interface);
+
+\end{tikzpicture}
+\caption{Chaîne de traitement de l'observatoire, du vol brut au tableau de bord.}
+\label{fig:pipeline}
+\end{figure}
+
+Cette séparation a une conséquence pratique importante~: les résultats des trois hypothèses
+ne sont jamais recalculés à la demande. Chaque module de \texttt{traitement/} écrit son
+résultat dans un fichier JSON (\texttt{traitement/resultats/h1.json}, \texttt{h2.json},
+\texttt{h3.json}), que les services web se contentent de relire. Relancer une régression à
+chaque clic de l'utilisateur, sur plusieurs centaines de milliers de lignes, rendrait le
+tableau de bord inutilisable~; le recalcul n'a lieu qu'après une nouvelle collecte.
+
+\section{Carte des fichiers}
+
+\begin{table}[H]
+\centering
+\caption{Organisation du dépôt par couche de la chaîne de traitement.}
+\begin{tabular}{P{3.2cm}P{10.5cm}}
+\toprule
+\textbf{Répertoire} & \textbf{Contenu} \\
+\midrule
+\texttt{noyau/} & Infrastructure partagée~: connexion MySQL, calculs géographiques (distance
+entre coordonnées, heure locale) communs à la collecte et au traitement. \\
+\texttt{collecte/} & Un module par source de données~: \texttt{opensky.py} (vols réels),
+\texttt{ourairports.py} (référentiel des aéroports), \texttt{worldbank.py} (indicateurs
+économiques), \texttt{wikipedia\_scraper.py} (classement officiel et compagnies),
+\texttt{run\_all.py} (orchestrateur). \\
+\texttt{traitement/} & Nettoyage des vols (\texttt{nettoyage.py}), agrégats précalculés
+(\texttt{agregats.py}) et un module par hypothèse (\texttt{h1\_concentration.py},
+\texttt{h2\_rythme.py}, \texttt{h3\_gravite.py}). \\
+\texttt{app.py} & Point d'entrée Flask~: dix-sept routes REST, de lecture et d'écriture. \\
+\texttt{templates/}, \texttt{static/} & Application monopage~: gabarit HTML, feuille de
+style, et quatre modules JavaScript (appels REST, graphiques, cartes, orchestration). \\
+\texttt{tests/} & Cent sept tests automatisés couvrant la logique de traitement, les
+régressions mathématiques des trois hypothèses et les points d'entrée REST. \\
+\bottomrule
+\end{tabular}
+\end{table}

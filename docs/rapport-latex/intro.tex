@@ -1,0 +1,29 @@
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+
+Le transport aérien relie chaque jour des milliers d'aéroports par des centaines de milliers
+de vols. Cette organisation n'a rien d'uniforme ni d'aléatoire~: une poignée de hubs
+concentre l'essentiel du trafic, les départs se massent à certaines heures plutôt qu'à
+d'autres, et les flux entre pays semblent obéir à des régularités économiques et
+géographiques. Ce mini-projet étudie ces régularités à partir de données réelles plutôt que
+de données simulées, conformément à l'esprit du module~: transformer des données brutes,
+dispersées sur plusieurs sources, en informations exploitables pour répondre à une question
+précise.
+
+Trois hypothèses structurent le travail. La première porte sur la \textbf{concentration} du
+trafic~: le réseau aérien suit-il une loi de puissance, où un petit nombre d'aéroports capte
+une part disproportionnée des mouvements~? La deuxième porte sur le \textbf{rythme} du
+trafic~: le cycle journalier des départs est-il gouverné par l'heure locale de chaque
+aéroport plutôt que par le temps universel~? La troisième porte sur un
+\textbf{modèle gravitaire}~: le volume de vols entre deux pays croît-il avec leur poids
+économique et décroît-il avec la distance qui les sépare, par analogie avec la loi de la
+gravitation~?
+
+Répondre à ces questions impose de construire une chaîne de traitement complète, et non une
+simple interface graphique. Le plan de ce rapport suit cette chaîne plutôt que l'énoncé des
+hypothèses~: le chapitre~1 présente l'architecture générale et la pile technique retenue. Le
+chapitre~2 détaille le schéma réel de la base de données et la manière dont les données brutes
+sont nettoyées avant analyse. Le chapitre~3 reprend chacune des trois hypothèses, la méthode
+statistique employée et le résultat obtenu. Le chapitre~4 traite des aspects transverses de
+sécurité et de qualité logicielle. Le chapitre~5 documente le lancement de l'application et
+les limites assumées de ce travail.

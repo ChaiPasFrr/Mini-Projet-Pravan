@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Observatoire du trafic aérien mondial</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="viz-root">
+
+<header class="entete">
+    <div>
+        <h1>Observatoire du trafic aérien mondial</h1>
+        <p class="sous-titre">Qu'est-ce qui détermine la structure du trafic aérien ?</p>
+    </div>
+    <button id="bascule-theme" class="bouton-discret" type="button">Mode sombre</button>
+</header>
+
+<nav class="onglets" role="tablist">
+    <button class="onglet actif" data-onglet="apercu" role="tab">Vue d'ensemble</button>
+    <button class="onglet" data-onglet="h1" role="tab">H1 · Concentration</button>
+    <button class="onglet" data-onglet="h2" role="tab">H2 · Rythme</button>
+    <button class="onglet" data-onglet="h3" role="tab">H3 · Gravité</button>
+    <button class="onglet" data-onglet="live" role="tab">Temps réel</button>
+    <button class="onglet" data-onglet="methodo" role="tab">Méthodologie</button>
+    <button class="onglet" data-onglet="annotations" role="tab">Annotations</button>
+</nav>
+
+<main>
+    <section id="panneau-apercu" class="panneau actif">
+        <div id="tuiles" class="tuiles"></div>
+        <figure class="carte-figure">
+            <figcaption>Aéroports, dimensionnés par volume de trafic</figcaption>
+            <div id="carte-monde" class="carte"></div>
+        </figure>
+        <figure>
+            <figcaption>Les 20 aéroports les plus actifs</figcaption>
+            <div class="conteneur-graphique" style="height: 420px;">
+                <canvas id="graphe-top20"></canvas>
+            </div>
+        </figure>
+    </section>
+
+    <section id="panneau-h1" class="panneau">
+        <h2>H1 — Le trafic est très inégalement réparti</h2>
+        <p id="verdict-h1" class="verdict"></p>
+        <div class="grille-deux">
+            <figure>
+                <figcaption>Courbe de Lorenz — l'écart à la diagonale mesure l'inégalité</figcaption>
+                <div class="conteneur-graphique" style="height: 340px;">
+                    <canvas id="graphe-lorenz"></canvas>
+                </div>
+            </figure>
+            <figure>
+                <figcaption>Rang contre fréquence, en échelles logarithmiques</figcaption>
+                <div class="conteneur-graphique" style="height: 340px;">
+                    <canvas id="graphe-zipf"></canvas>
+                </div>
+            </figure>
+        </div>
+        <button class="bouton-discret bascule-table" data-cible="table-h1">
+            Afficher les données
+        </button>
+        <div id="table-h1" class="table-donnees" hidden></div>
+    </section>
+
+    <section id="panneau-h2" class="panneau">
+        <h2>H2 — Le rythme journalier suit l'heure locale</h2>
+        <p id="verdict-h2" class="verdict"></p>
+        <figure>
+            <figcaption>Départs par heure : en temps universel et en heure locale</figcaption>
+            <div class="conteneur-graphique" style="height: 380px;">
+                <canvas id="graphe-horaire"></canvas>
+            </div>
+        </figure>
+        <button class="bouton-discret bascule-table" data-cible="table-h2">
+            Afficher les données
+        </button>
+        <div id="table-h2" class="table-donnees" hidden></div>
+    </section>
+
+    <section id="panneau-h3" class="panneau">
+        <h2>H3 — Le modèle gravitaire</h2>
+        <p class="formule">log(F) = k + a·log(PIB<sub>i</sub>) + b·log(PIB<sub>j</sub>) − c·log(d)</p>
+        <p id="verdict-h3" class="verdict"></p>
+        <div id="coefficients" class="tuiles"></div>
+        <figure>
+            <figcaption>Trafic observé contre trafic prédit par le modèle (échelles log)</figcaption>
+            <div class="conteneur-graphique" style="height: 420px;">
+                <canvas id="graphe-gravite"></canvas>
+            </div>
+        </figure>
+    </section>
+
+    <section id="panneau-live" class="panneau">
+        <h2>Avions actuellement en vol</h2>
+        <p id="info-live" class="sous-titre"></p>
+        <div id="carte-live" class="carte haute"></div>
+    </section>
+
+    <section id="panneau-methodo" class="panneau">
+        <h2>Chaîne de collecte et qualité des données</h2>
+        <div id="qualite" class="tuiles"></div>
+        <h3>Ventilation des rejets par motif</h3>
+        <p class="sous-titre">
+            Les motifs sont exclusifs : chaque vol rejeté reçoit un seul motif,
+            le premier rencontré dans un ordre fixe (voir le code de nettoyage).
+        </p>
+        <div id="table-motifs-rejet" class="table-donnees"></div>
+        <div class="encart-avertissement">
+            <strong>Biais de couverture assumé.</strong>
+            Le réseau OpenSky repose sur des récepteurs bénévoles dont le nombre
+            a crû au fil des mois. Les volumes anciens sont donc mécaniquement
+            plus faibles. Toute comparaison entre périodes se fait en
+            <strong>parts</strong>, jamais en volumes absolus.
+        </div>
+        <h3>Validation croisée avec les données officielles</h3>
+        <p id="verdict-validation" class="verdict"></p>
+        <div id="table-validation" class="table-donnees"></div>
+
+        <h3>Compagnies les plus actives</h3>
+        <div id="table-compagnies" class="table-donnees"></div>
+
+        <h3>Journal de collecte</h3>
+        <div id="journal" class="table-donnees"></div>
+    </section>
+
+    <section id="panneau-annotations" class="panneau">
+        <h2>Annotations de l'analyste</h2>
+        <form id="form-annotation" class="formulaire">
+            <input type="hidden" id="annotation-id">
+            <label>Portée
+                <select id="annotation-scope" required>
+                    <option value="airport">Aéroport</option>
+                    <option value="country">Pays</option>
+                    <option value="period">Période</option>
+                </select>
+            </label>
+            <label>Cible <input type="text" id="annotation-target" maxlength="16"
+                                placeholder="DAAG"></label>
+            <label>Du <input type="date" id="annotation-debut"></label>
+            <label>Au <input type="date" id="annotation-fin"></label>
+            <label>Auteur <input type="text" id="annotation-auteur" maxlength="64"></label>
+            <label class="pleine-largeur">Observation
+                <textarea id="annotation-texte" required rows="3"></textarea>
+            </label>
+            <div class="actions">
+                <button type="submit" id="btn-enregistrer">Enregistrer</button>
+                <button type="button" id="btn-annuler" hidden>Annuler</button>
+            </div>
+        </form>
+        <div id="liste-annotations" class="table-donnees"></div>
+    </section>
+</main>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

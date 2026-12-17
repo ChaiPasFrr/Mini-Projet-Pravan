@@ -1,0 +1,93 @@
+\chapter{Les trois hypothèses}
+\label{chap:hypotheses}
+
+Chaque hypothèse est traitée par un module indépendant de \texttt{traitement/}, qui calcule
+un résultat chiffré, le confronte à un seuil de validation fixé à l'avance, et l'enregistre
+dans un fichier JSON relu ensuite par les services web. Les trois sous-sections suivantes
+présentent, pour chaque hypothèse, le principe statistique, la méthode de vérification et le
+résultat obtenu sur les données réelles.
+
+\section{H1~--- Concentration du trafic}
+
+\paragraph{Principe.} Le trafic aérien pourrait être réparti de façon à peu près homogène
+entre les aéroports, ou au contraire très concentré sur un petit nombre de hubs. Trois
+outils, empruntés à l'économie des inégalités et à la linguistique statistique, permettent de
+trancher.
+
+\paragraph{Méthode.} L'\textbf{indice de Gini} résume en un nombre l'écart à une répartition
+parfaitement égalitaire (0~: égalité parfaite, 1~: concentration totale). La
+\textbf{courbe de Lorenz} donne cet écart à voir graphiquement. La \textbf{loi de Zipf}
+teste si cette concentration suit une loi de puissance~: en triant les aéroports par trafic
+décroissant, la régression du logarithme du trafic sur le logarithme du rang doit produire
+une pente proche de $-1$ si la loi se vérifie.
+
+\paragraph{Résultat.} Sur les 273\,020 vols valides, l'indice de Gini atteint
+\textbf{0,8592} et la pente de Zipf mesurée vaut \textbf{$-1{,}49$} (coefficient de
+détermination $R^2 = 0{,}965$ sur la régression log-log). Les deux critères de validation
+(Gini $> 0{,}7$ et pente proche de $-1$) sont satisfaits~: \textbf{l'hypothèse est validée}.
+Les dix pour cent d'aéroports les plus actifs concentrent plus de 70\,\% du trafic observé.
+
+\section{H2~--- Rythme circadien en heure locale}
+
+\paragraph{Principe.} Agrégé en temps universel coordonné (UTC), le rythme journalier du
+trafic mondial devrait sembler plat~: le pic du matin à Tokyo tombe en pleine nuit UTC, celui
+de New York l'après-midi, et ces décalages se compensent statistiquement. Réaligné sur
+l'heure \emph{locale} de l'aéroport de départ, un vrai rythme circadien devrait apparaître.
+
+\paragraph{Méthode.} L'heure locale est reconstruite sans base de fuseaux horaires, par la
+seule géométrie~: $\text{heure\_locale} = \text{heure\_UTC} + \text{longitude}/15$, la Terre
+tournant de quinze degrés par heure. Le contraste de chaque distribution horaire est mesuré
+par son \textbf{coefficient de variation} (écart-type rapporté à la moyenne), et un test du
+\textbf{$\chi^2$} d'écart à l'uniforme confirme le caractère non aléatoire de la distribution.
+
+\paragraph{Résultat.} Le coefficient de variation passe de \textbf{0,34} en UTC à
+\textbf{0,64} en heure locale, soit un gain de contraste de \textbf{$\times 1{,}9$}. Le creux
+de trafic se situe à \textbf{3~heures du matin} en heure locale, conforme à l'intuition.
+Le seuil de validation ($\text{CV}_{\text{local}} > 1{,}2 \times \text{CV}_{\text{UTC}}$)
+est très largement dépassé~: \textbf{l'hypothèse est validée}.
+
+\section{H3~--- Modèle gravitaire entre pays}
+
+\paragraph{Principe.} Par analogie avec la loi de la gravitation, le nombre de vols entre
+deux pays pourrait croître avec leur poids économique et décroître avec la distance qui les
+sépare.
+
+\paragraph{Méthode.} Le modèle s'écrit, après passage au logarithme pour le linéariser~:
+\begin{equation}
+\log(F_{ij}) = k + a \log(\text{PIB}_i) + b \log(\text{PIB}_j) - c \log(d_{ij}) + \varepsilon
+\label{eq:gravite}
+\end{equation}
+où $F_{ij}$ est le nombre de vols entre les pays $i$ et $j$, $\text{PIB}_i$ leur produit
+intérieur brut et $d_{ij}$ la distance entre leurs centroïdes aéroportuaires. Les coefficients
+sont estimés par régression linéaire aux moindres carrés (\texttt{numpy.linalg.lstsq}) sur
+les paires de pays reliées par au moins dix vols.
+
+\paragraph{Résultat.} Sur 555 paires de pays exploitables, la régression donne
+$a = 0{,}306$, $b = 0{,}286$ et $c = 0{,}815$~: les trois coefficients sont positifs, donc
+économiquement cohérents avec le modèle (le produit intérieur brut attire les flux, la
+distance les freine). Le pouvoir explicatif du modèle reste toutefois limité
+($R^2 = 0{,}416$, sous le seuil de validation fixé à $0{,}5$)~: \textbf{l'hypothèse n'est pas
+validée}.
+
+Ce résultat n'est pas présenté comme un échec de l'analyse. Les signes corrects des trois
+coefficients confirment la pertinence théorique du modèle gravitaire~; le $R^2$ insuffisant
+s'explique vraisemblablement par le faible volume de données disponible (une semaine de
+collecte dense, l'échantillon saisonnier sur douze mois n'ayant pu être complété faute de
+quota, voir section~\ref{sec:limites}) et par le biais de couverture géographique de la
+source OpenSky, concentrée sur l'Amérique du Nord et l'Europe. Un résultat négatif
+honnêtement rapporté, avec ses coefficients corrects, constitue une conclusion scientifique
+plus solide qu'un seuil artificiellement atteint.
+
+\begin{table}[H]
+\centering
+\caption{Synthèse des trois hypothèses.}
+\begin{tabular}{P{3.0cm}P{6.5cm}P{3.5cm}}
+\toprule
+\textbf{Hypothèse} & \textbf{Résultat chiffré} & \textbf{Conclusion} \\
+\midrule
+H1 --- Concentration & Gini $= 0{,}8592$, pente de Zipf $= -1{,}49$ & Validée \\
+H2 --- Rythme circadien & Gain de contraste $\times 1{,}9$, creux à 3h locales & Validée \\
+H3 --- Modèle gravitaire & $a, b, c > 0$, $R^2 = 0{,}416$ & Non validée \\
+\bottomrule
+\end{tabular}
+\end{table}

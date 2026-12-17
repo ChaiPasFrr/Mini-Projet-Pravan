@@ -1,0 +1,25 @@
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+
+Ce rapport a montré qu'une problématique de structure du trafic aérien mondial peut être
+instruite à partir de données réelles, collectées par les trois canaux exigés par l'énoncé,
+et soumise à une véritable démarche d'analyse statistique plutôt qu'à une simple restitution
+visuelle. Deux des trois hypothèses formulées --- la concentration du trafic sur un petit
+nombre de hubs et le rythme circadien gouverné par l'heure locale --- sont nettement
+validées par les données collectées. La troisième, le modèle gravitaire du trafic entre
+pays, obtient des coefficients économiquement cohérents sans atteindre le seuil de pouvoir
+explicatif fixé~; ce résultat est rapporté tel quel, avec son interprétation, plutôt que
+dissimulé ou forcé.
+
+Le travail a également mis en évidence plusieurs anomalies réelles --- un filtre de
+référentiel trop restrictif, un classement rendu incohérent par une variable de session
+MySQL, une détection d'idempotence sensible au fuseau horaire, une vulnérabilité de script
+intersite --- dont la découverte et la correction font partie intégrante de la démarche
+d'ingénierie logicielle du projet, au même titre que le résultat final.
+
+Les limites assumées restent celles déjà signalées~: l'échantillon saisonnier n'a pu être
+complété faute de quota, et le biais de couverture géographique du réseau OpenSky, quantifié
+par une corrélation de rangs de 0,14 avec le classement officiel du trafic, pèse sur la
+portée du modèle gravitaire. Aucune de ces limites n'invalide la méthode employée~; elles
+indiquent où porterait un prolongement de ce travail, par exemple une collecte étalée sur
+plusieurs semaines pour compléter l'analyse de variation saisonnière.

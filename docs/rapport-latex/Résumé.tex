@@ -1,0 +1,28 @@
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce rapport décrit la réalisation d'un observatoire du trafic aérien mondial, développé pour
+le mini-projet du module Programmation Avancée (PRAVAN). L'application transforme des
+données réelles de vols en informations exploitables, en s'appuyant sur les trois canaux
+d'acquisition exigés par l'énoncé~: une API temps réel, de l'open data et du
+\textit{scraping}. Trois hypothèses sur la structure du trafic aérien sont formulées,
+vérifiées par des méthodes statistiques adaptées, puis restituées dans un tableau de bord
+web interactif.
+
+La chaîne de traitement repose sur Python et Flask côté serveur, MySQL pour la persistance,
+et une application monopage (JavaScript natif, Chart.js, Leaflet) côté client, communiquant
+par des services web REST. Les données proviennent de l'API OpenSky Network (vols réels,
+authentification OAuth2), du jeu de données ouvert OurAirports (référentiel mondial des
+aéroports) et du \textit{scraping} de pages Wikipedia (classement officiel du trafic et
+liste des compagnies aériennes), complétés par les indicateurs économiques de la Banque
+mondiale.
+
+Sur 426~062 vols collectés et 273~020 retenus après nettoyage, les hypothèses de
+concentration du trafic (indice de Gini de 0,86) et de rythme circadien gouverné par l'heure
+locale (gain de contraste de 1,9) sont validées. L'hypothèse d'un modèle gravitaire du trafic
+entre pays obtient des coefficients économiquement cohérents mais un pouvoir explicatif
+insuffisant ($R^2 = 0{,}42$), limite attribuée honnêtement au volume de données disponible
+et au biais géographique de la source. Le rapport présente l'architecture retenue, le schéma
+de données, la méthode statistique de chacune des trois hypothèses, puis les aspects
+transverses de sécurité et de qualité logicielle (107 tests automatisés), avant de conclure
+sur les limites assumées du travail.

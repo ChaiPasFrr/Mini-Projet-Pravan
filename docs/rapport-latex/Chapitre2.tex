@@ -1,0 +1,89 @@
+\chapter{Données~: collecte, schéma et qualité}
+
+\section{Les trois canaux de collecte}
+
+L'énoncé du mini-projet impose explicitement trois canaux d'acquisition distincts. Le
+tableau~\ref{tab:canaux} présente les quatre sources retenues, les volumes réellement
+obtenus et la justification de chaque choix.
+
+\begin{table}[H]
+\centering
+\caption{Sources de données et canal d'acquisition correspondant.}
+\label{tab:canaux}
+\begin{tabular}{P{2.6cm}P{2.1cm}P{8.0cm}}
+\toprule
+\textbf{Source} & \textbf{Canal} & \textbf{Rôle et volume obtenu} \\
+\midrule
+OpenSky Network & API & Vols réels, authentification OAuth2, fenêtres de deux heures
+imposées par l'API (quota de 4\,000 crédits par jour, 30 crédits par appel)~: 426\,062 vols
+collectés sur une semaine de collecte dense. \\
+OurAirports & Open data & Référentiel mondial des aéroports (coordonnées, type, pays)~:
+48\,063 aéroports retenus après élargissement du filtre initial (voir section~\ref{sec:filtre}). \\
+Wikipedia & \textit{Scraping} & Classement officiel du trafic passagers (50 aéroports) et
+liste des compagnies aériennes (5\,891 entrées), extraits avec BeautifulSoup. \\
+Banque mondiale & API & Produit intérieur brut, population et superficie de 265 pays,
+nécessaires au modèle gravitaire (chapitre~\ref{chap:hypotheses}). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le module de \textit{scraping} est conçu pour être tolérant aux changements de structure~:
+les colonnes des tableaux Wikipedia sont retrouvées par mot-clé (\texttt{"iata"},
+\texttt{"airline"}) plutôt que par position fixe, afin qu'une modification de mise en page
+ne casse pas silencieusement la collecte.
+
+\section{Schéma de la base de données}
+
+La base MySQL \texttt{db\_observatoire} organise les données en trois étages. Le
+\textbf{référentiel} (\texttt{airport}, \texttt{country}, \texttt{airline},
+\texttt{airport\_traffic}) regroupe les données chargées une fois. Les \textbf{faits}
+(\texttt{flight}, \texttt{collect\_log}, \texttt{annotation}) grossissent au fil des
+collectes~: la table \texttt{flight} porte une contrainte d'unicité sur le couple
+\texttt{(icao24, first\_seen)}, condition nécessaire à l'idempotence de la collecte~; relancer
+une fenêtre déjà traitée ne crée jamais de doublon. Les \textbf{agrégats}
+(\texttt{agg\_airport\_traffic}, \texttt{agg\_hourly}, \texttt{agg\_country\_pair},
+\texttt{agg\_route}, \texttt{agg\_monthly}) sont recalculés en lot après chaque collecte et
+servent directement les services web de lecture.
+
+\section{Nettoyage et taux de rejet}
+
+Les vols collectés ne sont pas tous exploitables. Un vol est marqué invalide
+(\texttt{is\_valid = 0}) sans jamais être supprimé de la base, avec un motif de rejet
+explicite conservé dans la colonne \texttt{reject\_reason}~: aéroport de départ ou d'arrivée
+inconnu, boucle (même aéroport aux deux extrémités, souvent un vol d'entraînement ou de
+servitude), ou durée aberrante (moins de cinq minutes ou plus de vingt heures). Conserver ces
+vols, plutôt que de les filtrer silencieusement, permet de publier le taux de rejet par motif
+comme preuve de la démarche de qualité des données~(tableau~\ref{tab:rejet}).
+
+\begin{table}[H]
+\centering
+\caption{Ventilation des rejets sur 426\,062 vols collectés.}
+\label{tab:rejet}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Motif} & \textbf{Nombre de vols} & \textbf{Part} \\
+\midrule
+Vol valide & 273\,020 & 64,08\,\% \\
+Boucle (même aéroport aux deux bouts) & 67\,616 & 15,87\,\% \\
+Aéroport de départ inconnu & 41\,498 & 9,74\,\% \\
+Aéroport d'arrivée inconnu & 32\,331 & 7,59\,\% \\
+Aéroport hors référentiel & 11\,042 & 2,59\,\% \\
+Durée trop courte ($<$ 5 min) & 516 & 0,12\,\% \\
+Durée trop longue ($>$ 20 h) & 39 & 0,01\,\% \\
+\midrule
+\textbf{Total} & \textbf{426\,062} & \textbf{100\,\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Un correctif réel sur le référentiel d'aéroports}
+\label{sec:filtre}
+
+Le filtre initial du référentiel ne retenait que les aéroports à service commercial
+programmé (\texttt{scheduled\_service = "yes"}), ce qui portait le taux de rejet global à
+65\,\%. L'investigation a montré que l'API OpenSky trace l'ensemble de l'aviation équipée
+d'un transpondeur, y compris l'aviation générale, bien au-delà des seuls vols commerciaux.
+Élargir le filtre à tous les aéroports de type \texttt{large}, \texttt{medium} et
+\texttt{small\_airport}, indépendamment du statut de service commercial, a porté le
+référentiel de 4\,158 à 48\,063 aéroports et ramené le taux de rejet à 35,92\,\%, cohérent
+avec les attentes.

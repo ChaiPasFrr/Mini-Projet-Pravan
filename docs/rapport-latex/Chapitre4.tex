@@ -1,0 +1,74 @@
+\chapter{Sécurité et qualité logicielle}
+
+\section{Services web REST}
+
+L'application expose dix-sept routes. Treize routes de lecture (\texttt{GET}) donnent accès
+aux statistiques globales, aux résultats des trois hypothèses, au classement des aéroports,
+aux liaisons affichées sur la carte et au journal de collecte. Quatre routes forment un
+\textbf{CRUD complet} sur les annotations de l'analyste
+(\texttt{GET}/\texttt{POST~/api/annotations}, \texttt{PUT}/\texttt{DELETE
+/api/annotations/<id>}), seul point d'écriture de l'application~: un analyste peut annoter un
+aéroport ou une période (par exemple~: \og pic de trafic lié au pèlerinage du Hajj\fg{}),
+démontrant la maîtrise des quatre verbes du protocole HTTP. Les codes de retour sont choisis
+explicitement~: \texttt{200} pour un succès, \texttt{201} pour une création, \texttt{204}
+pour une suppression sans contenu à renvoyer, \texttt{400} pour un paramètre invalide,
+\texttt{404} pour une ressource absente et \texttt{503} lorsque l'API OpenSky est
+indisponible, sans que le serveur ne s'interrompe pour autant.
+
+\section{Prévention de l'injection SQL}
+
+Toutes les requêtes SQL du projet sont paramétrées (\texttt{\%s}), sans aucune concaténation
+de valeur dynamique dans le texte d'une requête. Une recherche systématique sur l'ensemble du
+code source confirme l'absence de toute construction de requête par interpolation de chaîne
+de caractères~; les seules occurrences de ce type concernent des noms de table ou des seuils
+numériques codés en dur dans le programme, jamais une donnée issue de l'utilisateur ou de la
+base.
+
+\section{Une faille découverte en revue finale}
+
+Une revue de sécurité conduite sur l'ensemble du projet, après l'achèvement fonctionnel de
+chaque module pris isolément, a mis en évidence une \textbf{vulnérabilité de script intersite
+(XSS) stockée}~: le contenu des annotations saisies par l'utilisateur, ainsi que certaines
+données obtenues par \textit{scraping}, étaient insérées dans le document HTML sans
+échappement, par la fonction \texttt{innerHTML}. Un texte malveillant du type
+\texttt{<script>...</script>} aurait pu s'exécuter à chaque consultation de la liste des
+annotations. Cette faille illustre un défaut typique de jonction entre deux parties
+individuellement correctes~: l'API ne modifie jamais les données qu'elle stocke (choix
+délibéré, vérifié par un test dédié), et l'affichage côté client ne les échappait pas avant
+insertion. Le correctif introduit une fonction d'échappement générique, appliquée
+systématiquement à tout contenu dynamique inséré dans le document.
+
+\section{Autres anomalies trouvées et corrigées}
+
+Le développement a révélé plusieurs anomalies réelles, documentées ici parce qu'elles
+illustrent des pièges classiques de l'intégration MySQL~--- Flask~--- JavaScript plutôt que
+des erreurs d'inattention.
+
+\begin{itemize}
+\item \textbf{Classement incohérent (\texttt{rank\_traffic}).} Le calcul du rang des
+aéroports par trafic s'appuyait sur une variable de session MySQL (\texttt{@r}), incrémentée
+sur deux requêtes exécutées séparément. Chaque appel à la fonction d'accès à la base ouvrant
+sa propre connexion, la variable de session ne survivait pas d'une requête à l'autre~: tous
+les rangs étaient enregistrés à \texttt{NULL}. Le correctif remplace ce mécanisme par la
+fonction fenêtrée \texttt{ROW\_NUMBER() OVER (...)}, qui calcule le classement en une seule
+requête, insensible au découpage en connexions.
+\item \textbf{Détection d'idempotence sensible au fuseau horaire.} La fonction qui identifie
+les fenêtres de collecte déjà traitées (pour ne jamais payer deux fois le même appel à l'API)
+reposait sur la fonction MySQL \texttt{UNIX\_TIMESTAMP()}, dont le résultat dépend du fuseau
+horaire configuré sur le serveur de base de données. Le correctif calcule l'horodatage côté
+Python, avec \texttt{calendar.timegm}, fonction insensible à tout fuseau horaire.
+\item \textbf{Graphiques à hauteur instable.} Les graphiques Chart.js, configurés sans
+contrainte de ratio d'aspect, se redimensionnaient en boucle vers le bas~: leur hauteur
+dépendait de leur conteneur parent, dont la hauteur dépendait elle-même du graphique.
+Le correctif fixe une hauteur explicite en CSS sur un conteneur dédié, rompant la boucle.
+\end{itemize}
+
+\section{Tests automatisés}
+
+Le projet compte \textbf{107~tests automatisés} (\texttt{pytest}), couvrant la logique de
+nettoyage et d'agrégation, les régressions mathématiques des trois hypothèses --- en
+particulier un test qui construit un jeu de données suivant exactement le modèle gravitaire
+et vérifie que la régression retrouve les coefficients connus ---, l'idempotence de la
+collecte, et l'ensemble des points d'entrée REST. L'ensemble du dépôt, hors environnement
+virtuel et caches, pèse moins d'un mégaoctet, largement sous la limite de vingt mégaoctets
+imposée par l'énoncé.

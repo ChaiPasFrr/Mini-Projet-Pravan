@@ -1,0 +1,51 @@
+\chapter{Lancement et limites assumées}
+
+\section{Installation et lancement}
+
+L'application est conçue pour fonctionner entièrement en local, sans dépendance réseau au
+moment de la démonstration. L'installation suit trois étapes~:
+
+\begin{enumerate}
+\item installer les dépendances Python du fichier \texttt{requirements.txt} dans un
+environnement virtuel~;
+\item copier \texttt{config.example.py} en \texttt{config.py} et y renseigner les
+identifiants OpenSky~;
+\item créer le schéma MySQL à partir de \texttt{schema.sql}.
+\end{enumerate}
+
+La collecte et le traitement s'exécutent ensuite en ligne de commande
+(\texttt{python -m collecte.run\_all}, puis les modules de \texttt{traitement/}), avant de
+lancer le serveur (\texttt{python app.py}) et d'ouvrir l'application dans un navigateur.
+Chart.js et Leaflet étant servis localement depuis \texttt{static/vendor/}, aucune requête
+réseau n'est nécessaire une fois les données collectées~: seule la carte interactive de
+l'onglet \og~Temps réel~\fg{} sollicite encore l'API OpenSky, dont l'indisponibilité
+éventuelle est gérée sans interrompre le reste de l'application.
+
+\section{Limites assumées}
+\label{sec:limites}
+
+Deux limites réelles du travail sont documentées ici plutôt que dissimulées, conformément à
+la démarche scientifique attendue.
+
+\paragraph{Échantillon saisonnier incomplet.} Le plan initial prévoyait un échantillon d'une
+journée par mois sur douze mois, afin d'observer la variation saisonnière du trafic. Le
+quota quotidien de l'API OpenSky s'est épuisé avant que cet échantillon ne puisse être
+complété~; seul un mois de données saisonnières a pu être collecté. Relancer la collecte sur
+une journée supplémentaire suffirait à compléter les onze mois restants, le mécanisme
+d'idempotence garantissant qu'aucune fenêtre déjà traitée ne serait recollectée.
+
+\paragraph{Biais de couverture géographique.} Le réseau OpenSky repose sur des récepteurs
+installés par des bénévoles, dont la densité est nettement plus élevée en Amérique du Nord et
+en Europe qu'ailleurs dans le monde. Le classement des aéroports les plus actifs observés
+dans ce projet (dominé par des aéroports américains tels que Chicago-O'Hare ou Atlanta) ne
+reflète donc pas nécessairement le trafic mondial réel, mais la couverture du réseau de
+réception. Une validation croisée, construite en confrontant ce classement au classement
+officiel du trafic passagers obtenu par \textit{scraping}, donne une corrélation de rangs de
+seulement \textbf{0,14}~--- preuve chiffrée de ce biais plutôt qu'une affirmation non vérifiée.
+Cette limite affecte directement la portée du modèle gravitaire du chapitre précédent, dont
+le pouvoir explicatif resterait vraisemblablement meilleur sur un réseau de couverture plus
+homogène.
+
+Aucune de ces deux limites n'invalide la méthode employée~; elles indiquent où porterait un
+effort de prolongement si le projet devait aller plus loin, par exemple une collecte étalée
+sur plusieurs semaines pour achever l'échantillon saisonnier.
